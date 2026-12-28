@@ -168,50 +168,24 @@ async function sendDiscordNotification(
 	try {
 		const { contactWebhookUrl } = await getDiscordSecrets();
 
+		// 末尾を削る理由: 絵文字の途中で切ると、壊れた文字になるため
+		const message =
+			contactData.message.length > 4000
+				? `${contactData.message.substring(0, 4000).replace(/[\uD800-\uDBFF]$/, "")}...`
+				: contactData.message;
+
 		const discordPayload = {
 			embeds: [
 				{
-					title: "新しいお問い合わせが届きました",
-					color: 0x00ff00,
-					fields: [
-						{
-							name: "名前",
-							value: contactData.name,
-							inline: true,
-						},
-						{
-							name: "メールアドレス",
-							value: contactData.email,
-							inline: true,
-						},
-						{
-							name: "件名",
-							value: contactData.subject || "（件名なし）",
-							inline: false,
-						},
-						{
-							name: "メッセージ",
-							value:
-								contactData.message.length > 1000
-									? // 末尾を削る理由: 絵文字の途中で切ると、壊れた文字になるため
-									`${contactData.message.substring(0, 1000).replace(/[\uD800-\uDBFF]$/, "")}...`
-									: contactData.message,
-							inline: false,
-						},
-						{
-							name: "ID",
-							value: contactData.id,
-							inline: true,
-						},
-						{
-							name: "受信日時",
-							value: contactData.createdAt,
-							inline: true,
-						},
-					],
+					title: `📩 ${contactData.subject || "（件名なし）"}`,
+					description: message,
+					color: 0x2f7de1,
+					fields: [{ name: contactData.name, value: contactData.email }],
 					timestamp: contactData.createdAt,
 				},
 			],
+			// 本文に@everyoneなどが書かれていても、通知を飛ばさない
+			allowed_mentions: { parse: [] },
 		};
 
 		const response = await fetch(contactWebhookUrl, {

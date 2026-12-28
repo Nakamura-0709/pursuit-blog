@@ -102,11 +102,21 @@ test("自動返信だけの失敗では、エラーにしない", async () => {
 	await run(record("1"));
 });
 
+const sentToDiscord = () =>
+	JSON.parse((discord.mock.calls[0].arguments as any)[1].body);
+
+test("Discordには、件名と本文を主役にして送る", async () => {
+	await run(record("1", "INSERT", "本文 @everyone"));
+	const { embeds, allowed_mentions } = sentToDiscord();
+	assert.equal(embeds[0].title, "📩 件名&");
+	assert.equal(embeds[0].description, "本文 @everyone");
+	assert.deepEqual(embeds[0].fields, [{ name: "<b>名前</b>", value: VISITOR }]);
+	assert.deepEqual(allowed_mentions, { parse: [] });
+});
+
 test("長い本文は、絵文字の途中で切らずにDiscordへ送る", async () => {
-	await run(record("1", "INSERT", `${"a".repeat(999)}😀b`));
-	const { body } = (discord.mock.calls[0].arguments as any)[1];
-	const field = JSON.parse(body).embeds[0].fields.find((f: any) => f.name === "メッセージ");
-	assert.equal(field.value, `${"a".repeat(999)}...`);
+	await run(record("1", "INSERT", `${"a".repeat(3999)}😀b`));
+	assert.equal(sentToDiscord().embeds[0].description, `${"a".repeat(3999)}...`);
 });
 
 test("期限切れの削除では、何も送らない", async () => {
