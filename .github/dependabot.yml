@@ -1,0 +1,30 @@
+version: 2
+
+# 月1回・まとめて更新にする理由:
+# 旧リポジトリでは個別のPRが常時30〜40件溜まり、見きれなくなったため（#15）
+updates:
+  - package-ecosystem: npm
+    directories:
+      - /web
+      - /api/contact-api
+      - /api/contact-notifier
+    schedule:
+      interval: monthly
+    groups:
+      npm:
+        patterns:
+          - "*"
+    # メジャー更新は壊れやすく、まとめたPR全体が止まるため手動で上げる
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - version-update:semver-major
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns:
+          - "*"
