@@ -4,7 +4,8 @@
 	"description": "問い合わせAPI（API Gateway経由の同期処理）",
 	"main": "index.js",
 	"scripts": {
-		"build": "tsc"
+		"build": "tsc",
+		"test": "node --test index.test.ts"
 	},
 	"devDependencies": {
 		"@aws-sdk/client-dynamodb": "^3.902.0",

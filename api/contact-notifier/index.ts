@@ -27,6 +27,15 @@ interface DiscordSecrets {
 	contactWebhookUrl: string;
 }
 
+function escapeHtml(value: string): string {
+	return value
+		.replace(/&/g, "&amp;")
+		.replace(/</g, "&lt;")
+		.replace(/>/g, "&gt;")
+		.replace(/"/g, "&quot;")
+		.replace(/'/g, "&#39;");
+}
+
 async function getEmailSecrets(): Promise<EmailSecrets> {
 	const secretsArn = process.env.EMAIL_SECRETS_ARN;
 
@@ -129,12 +138,12 @@ ${contactData.message}
 					Html: {
 						Data: `
 <h2>新しいお問い合わせが届きました</h2>
-<p><strong>ID:</strong> ${contactData.id}</p>
-<p><strong>名前:</strong> ${contactData.name}</p>
-<p><strong>メールアドレス:</strong> ${contactData.email}</p>
-<p><strong>件名:</strong> ${contactData.subject || "（件名なし）"}</p>
+<p><strong>ID:</strong> ${escapeHtml(contactData.id)}</p>
+<p><strong>名前:</strong> ${escapeHtml(contactData.name)}</p>
+<p><strong>メールアドレス:</strong> ${escapeHtml(contactData.email)}</p>
+<p><strong>件名:</strong> ${escapeHtml(contactData.subject || "（件名なし）")}</p>
 <p><strong>メッセージ:</strong></p>
-<p>${contactData.message.replace(/\n/g, "<br>")}</p>
+<p>${escapeHtml(contactData.message).replace(/\n/g, "<br>")}</p>
 <p><strong>受信日時:</strong> ${contactData.createdAt}</p>
 <hr>
 <p><small>このメールは自動送信されています。</small></p>
@@ -184,7 +193,8 @@ async function sendDiscordNotification(
 							name: "メッセージ",
 							value:
 								contactData.message.length > 1000
-									? `${contactData.message.substring(0, 1000)}...`
+									? // 末尾を削る理由: 絵文字の途中で切ると、壊れた文字になるため
+									`${contactData.message.substring(0, 1000).replace(/[\uD800-\uDBFF]$/, "")}...`
 									: contactData.message,
 							inline: false,
 						},
@@ -225,6 +235,7 @@ async function sendDiscordNotification(
 	}
 }
 
+// 入力内容を載せない理由: 他人のアドレスを入力すれば、好きな文面をこのドメインから送れてしまうため
 async function sendAutoReplyEmail(contactData: ContactData): Promise<void> {
 	try {
 		const { fromEmail } = await getEmailSecrets();
@@ -236,32 +247,21 @@ async function sendAutoReplyEmail(contactData: ContactData): Promise<void> {
 			},
 			Message: {
 				Subject: {
-					Data: `【自動返信】お問い合わせを受け付けました - ${contactData.subject || "お問い合わせ"}`,
+					Data: "【自動返信】お問い合わせを受け付けました",
 					Charset: "UTF-8",
 				},
 				Body: {
 					Text: {
 						Data: `
-${contactData.name} 様
-
 お問い合わせいただきありがとうございます。
 お問い合わせを受け付けました。
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-【お問い合わせ内容】
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-お名前: ${contactData.name}
-メールアドレス: ${contactData.email}
-件名: ${contactData.subject || "（件名なし）"}
-メッセージ:
-${contactData.message}
-
 受信日時: ${contactData.createdAt}
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 ご入力いただいた内容を確認の上、担当者より回答させていただきます。
 しばらくお待ちください。
+
+お心当たりがない場合は、このメールを破棄してください。
 
 なお、このメールは自動送信されています。
 このメールに返信いただいても回答できませんので、ご了承ください。
@@ -291,6 +291,8 @@ export const handler: DynamoDBStreamHandler = async (event) => {
 	console.log("Processing DynamoDB Stream event:", {
 		recordCount: event.Records.length,
 	});
+
+	const failures: string[] = [];
 
 	for (const record of event.Records) {
 		try {
@@ -322,14 +324,19 @@ export const handler: DynamoDBStreamHandler = async (event) => {
 				messageLength: contactData.message.length,
 			});
 
-			// 並行してメールとDiscord通知を送信
-			const promises = [
+			// 自動返信の失敗を数えない理由: 入力されたアドレスの誤りで起き、こちらでは直せないため
+			const [email, discord] = await Promise.allSettled([
 				sendNotificationEmail(contactData),
 				sendDiscordNotification(contactData),
-				sendAutoReplyEmail(contactData), // 自動返信メールも追加
-			];
+				sendAutoReplyEmail(contactData),
+			]);
 
-			await Promise.allSettled(promises);
+			if (email.status === "rejected") {
+				failures.push(`${contactData.id}: 管理者へのメール`);
+			}
+			if (discord.status === "rejected") {
+				failures.push(`${contactData.id}: Discord`);
+			}
 
 			console.log(
 				"Notification processing completed for contact ID:",
@@ -338,6 +345,13 @@ export const handler: DynamoDBStreamHandler = async (event) => {
 		} catch (error) {
 			console.error("Error processing record:", error);
 			// エラーが発生しても他のレコードの処理は継続
+			failures.push(`${record.eventID}: レコードの処理`);
 		}
+	}
+
+	// 最後にまとめて投げる理由: 途中で投げると、残りのレコードが通知されないため。
+	// 投げないとLambdaが成功扱いになり、失敗のアラームが鳴らない
+	if (failures.length > 0) {
+		throw new Error(`通知に失敗しました: ${failures.join(", ")}`);
 	}
 };

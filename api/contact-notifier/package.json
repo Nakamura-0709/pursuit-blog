@@ -4,7 +4,8 @@
 	"description": "問い合わせ通知（DynamoDB Streams経由の非同期処理）",
 	"main": "index.js",
 	"scripts": {
-		"build": "tsc"
+		"build": "tsc",
+		"test": "node --test index.test.ts"
 	},
 	"devDependencies": {
 		"@aws-sdk/client-secrets-manager": "^3.901.0",
