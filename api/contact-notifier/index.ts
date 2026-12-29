@@ -177,10 +177,17 @@ async function sendDiscordNotification(
 		const discordPayload = {
 			embeds: [
 				{
-					title: `📩 ${contactData.subject || "（件名なし）"}`,
-					description: message,
+					title: `📩 件名: ${contactData.subject || "（件名なし）"}`,
+					description: `**本文**\n${message}`,
 					color: 0x2f7de1,
-					fields: [{ name: contactData.name, value: contactData.email }],
+					fields: [
+						{ name: "名前", value: contactData.name, inline: true },
+						{
+							name: "メールアドレス",
+							value: contactData.email,
+							inline: true,
+						},
+					],
 					timestamp: contactData.createdAt,
 				},
 			],
