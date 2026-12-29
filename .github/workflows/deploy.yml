@@ -89,9 +89,9 @@ jobs:
           # 実体の同期と不要ファイルの削除。--delete はここ1回だけ付ける
           aws s3 sync out/ "s3://${BUCKET}/" --delete \
             --cache-control "public,max-age=31536000,immutable"
-          # HTML等は短期キャッシュに上書きする。--delete を付けると
-          # 1回目で除外した分を消してしまうため付けない
-          aws s3 sync out/ "s3://${BUCKET}/" \
+          # HTML等は短期キャッシュに上書きする。sync にしない理由:
+          # 1回目で送ったファイルは「変更なし」と判定され、Cache-Control が変わらないため
+          aws s3 cp out/ "s3://${BUCKET}/" --recursive \
             --exclude "*" --include "*.html" --include "*.txt" --include "*.json" \
             --cache-control "public,max-age=0,must-revalidate"
 
