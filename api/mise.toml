@@ -4,5 +4,5 @@
 # lambrollを短縮名で書けない理由: miseのツールレジストリに登録されておらず、
 # aquaバックエンドを明示する必要があるため
 [tools]
-node                    = "22"
+node                    = "24"
 "aqua:fujiwara/lambroll" = "1.5.1"
