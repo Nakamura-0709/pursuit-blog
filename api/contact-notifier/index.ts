@@ -1,12 +1,9 @@
 import type { DynamoDBStreamHandler } from "aws-lambda";
 import { SESClient, SendEmailCommand } from "@aws-sdk/client-ses";
-import {
-	SecretsManagerClient,
-	GetSecretValueCommand,
-} from "@aws-sdk/client-secrets-manager";
+import { GetParameterCommand, SSMClient } from "@aws-sdk/client-ssm";
 
 const sesClient = new SESClient({});
-const secretsClient = new SecretsManagerClient({});
+const ssmClient = new SSMClient({});
 
 interface ContactData {
 	id: string;
@@ -37,27 +34,28 @@ function escapeHtml(value: string): string {
 }
 
 async function getEmailSecrets(): Promise<EmailSecrets> {
-	const secretsArn = process.env.EMAIL_SECRETS_ARN;
+	const name = process.env.EMAIL_PARAMETER_NAME;
 
-	if (!secretsArn) {
-		throw new Error("EMAIL_SECRETS_ARN environment variable is required");
+	if (!name) {
+		throw new Error("EMAIL_PARAMETER_NAME environment variable is required");
 	}
 
 	try {
-		const command = new GetSecretValueCommand({
-			SecretId: secretsArn,
+		const command = new GetParameterCommand({
+			Name: name,
+			WithDecryption: true,
 		});
 
-		const response = await secretsClient.send(command);
+		const response = await ssmClient.send(command);
 
-		if (!response.SecretString) {
-			throw new Error("Secret value is empty");
+		if (!response.Parameter?.Value) {
+			throw new Error("Parameter value is empty");
 		}
 
-		const secrets = JSON.parse(response.SecretString);
+		const secrets = JSON.parse(response.Parameter.Value);
 
 		if (!secrets.fromEmail || !secrets.toEmail) {
-			throw new Error("fromEmail and toEmail are required in secrets");
+			throw new Error("fromEmail and toEmail are required in the parameter");
 		}
 
 		return {
@@ -71,27 +69,28 @@ async function getEmailSecrets(): Promise<EmailSecrets> {
 }
 
 async function getDiscordSecrets(): Promise<DiscordSecrets> {
-	const secretsArn = process.env.DISCORD_SECRETS_ARN;
+	const name = process.env.DISCORD_PARAMETER_NAME;
 
-	if (!secretsArn) {
-		throw new Error("DISCORD_SECRETS_ARN environment variable is required");
+	if (!name) {
+		throw new Error("DISCORD_PARAMETER_NAME environment variable is required");
 	}
 
 	try {
-		const command = new GetSecretValueCommand({
-			SecretId: secretsArn,
+		const command = new GetParameterCommand({
+			Name: name,
+			WithDecryption: true,
 		});
 
-		const response = await secretsClient.send(command);
+		const response = await ssmClient.send(command);
 
-		if (!response.SecretString) {
-			throw new Error("Secret value is empty");
+		if (!response.Parameter?.Value) {
+			throw new Error("Parameter value is empty");
 		}
 
-		const secrets = JSON.parse(response.SecretString);
+		const secrets = JSON.parse(response.Parameter.Value);
 
 		if (!secrets.contactWebhookUrl) {
-			throw new Error("contactWebhookUrl is required in secrets");
+			throw new Error("contactWebhookUrl is required in the parameter");
 		}
 
 		return {

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { beforeEach, mock, test } from "node:test";
-import { SecretsManagerClient } from "@aws-sdk/client-secrets-manager";
 import { SESClient } from "@aws-sdk/client-ses";
+import { SSMClient } from "@aws-sdk/client-ssm";
 import { handler } from "./index.ts";
 
 const ADMIN = "admin@example.com";
@@ -11,13 +11,15 @@ let discordOk = true;
 
 mock.method(console, "log", () => {});
 mock.method(console, "error", () => {});
-mock.method(SecretsManagerClient.prototype, "send", async () => ({
-	SecretString: JSON.stringify({
-		fromEmail: "noreply@example.com",
-		toEmail: ADMIN,
-		contactWebhookUrl: "https://discord.invalid/webhook",
-	}),
-}));
+const VALUES: Record<string, object> = {
+	email: { fromEmail: "noreply@example.com", toEmail: ADMIN },
+	discord: { contactWebhookUrl: "https://discord.invalid/webhook" },
+};
+mock.method(SSMClient.prototype, "send", async (cmd: any) => {
+	// WithDecryptionを付け忘れると、暗号化されたままの値が返るため
+	assert.equal(cmd.input.WithDecryption, true);
+	return { Parameter: { Value: JSON.stringify(VALUES[cmd.input.Name]) } };
+});
 const ses = mock.method(SESClient.prototype, "send", async (cmd: any) => {
 	if (failTo.includes(cmd.input.Destination.ToAddresses[0])) {
 		throw new Error("SES");
@@ -31,8 +33,8 @@ const discord = mock.method(globalThis, "fetch", async () => ({
 }) as any);
 
 beforeEach(() => {
-	process.env.EMAIL_SECRETS_ARN = "email";
-	process.env.DISCORD_SECRETS_ARN = "discord";
+	process.env.EMAIL_PARAMETER_NAME = "email";
+	process.env.DISCORD_PARAMETER_NAME = "discord";
 	failTo = [];
 	discordOk = true;
 	ses.mock.resetCalls();
