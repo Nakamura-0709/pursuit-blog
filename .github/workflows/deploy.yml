@@ -59,6 +59,9 @@ jobs:
       # 宣言には Linux 版があるが packages の個別エントリが darwin のみになっている。
       # npm は packages に無いものを取得しないため、Linux 用のネイティブバイナリを
       # lock からバージョンを読んで明示的に入れる（lightningcss / @tailwindcss/oxide）
+      - name: Fail on purpose
+        run: exit 1
+
       - name: Build
         working-directory: web
         run: |
@@ -115,6 +118,9 @@ jobs:
       - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
         with:
           working_directory: api
+
+      - name: Fail on purpose
+        run: exit 1
 
       - name: Build
         working-directory: api/${{ matrix.function }}
