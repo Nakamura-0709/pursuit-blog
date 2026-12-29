@@ -1,0 +1,26 @@
+name: actionlint
+
+permissions:
+  contents: read
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/**'
+
+jobs:
+  actionlint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # 短縮名で書かない理由: miseのレジストリで派生版への移行が案内されており、
+      # 本家を明示するため
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
+        with:
+          mise_toml: |
+            [tools]
+            "aqua:rhysd/actionlint" = "1.7.12"
+
+      - run: actionlint
