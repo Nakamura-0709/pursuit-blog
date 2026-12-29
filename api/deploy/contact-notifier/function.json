@@ -1,7 +1,7 @@
 {
   "FunctionName": "{{ ssm `/pb/prod/contact_notifier/function_name` }}",
   "Role": "{{ ssm `/pb/prod/contact_notifier/role_arn` }}",
-  "Runtime": "nodejs22.x",
+  "Runtime": "nodejs24.x",
   "Handler": "index.handler",
   "Architectures": [
     "x86_64"
