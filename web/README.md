@@ -20,8 +20,8 @@ npm run dev
 # ビルド（out/ に静的ファイルを出力）
 npm run build
 
-# 記事が指す画像のファイルがあるかを確かめる
-npm run check:images
+# 記事が指す画像と、リンク先の記事があるかを確かめる
+npm run check:articles
 
 # テスト
 npm test
@@ -35,8 +35,8 @@ npm run format
 
 1. `content/` に記事の Markdown を追加する
 2. `public/images/articles/{portfolio,life}/thumbnails/` にサムネイルを置く
-3. `npm run check:images` と `npm run build` が通ることを確認する
-4. PR を作成する（`ci.yml` が画像とビルドを検証する）
+3. `npm run check:articles` と `npm run build` が通ることを確認する
+4. PR を作成する（`ci.yml` が画像・リンク・ビルドを検証する）
 5. main へマージする → **`deploy.yml` が自動でデプロイする**
 
 デプロイは GitHub Actions が OIDC で AWS に認証し、`out/` を S3 へ同期して CloudFront のキャッシュを削除する。手動で `aws` コマンドを叩く必要はない。
@@ -93,7 +93,7 @@ thumbnail: "/images/articles/portfolio/thumbnails/2026-0811.webp"
 | `content/` | 記事の Markdown |
 | `data/config/` | タグの定義 |
 | `public/images/` | 画像 |
-| `scripts/` | ビルド前に走る生成スクリプトと、CI で走る画像の確認 |
+| `scripts/` | ビルド前に走る生成スクリプトと、CI で走る記事の確認 |
 
 ## API との関係
 

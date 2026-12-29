@@ -59,7 +59,7 @@ jobs:
           npm install --no-save "lightningcss-linux-x64-gnu@${LCSS}" "@tailwindcss/oxide-linux-x64-gnu@${OXIDE}"
 
       - run: npm test
-      - run: npm run check:images
+      - run: npm run check:articles
 
       # npm run lint を入れていない理由: Biome v2 移行で既存コードに39件の
       # エラーが出ており、解消するまで常に赤くなるため（#16）

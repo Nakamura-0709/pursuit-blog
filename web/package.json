@@ -7,8 +7,8 @@
 		"generate:latest": "node scripts/generate-latest-articles.js",
 		"build": "npm run generate:latest && next build",
 		"start": "next start",
-		"check:images": "node scripts/check-article-images.mjs",
-		"test": "node --test scripts/check-article-images.test.mjs",
+		"check:articles": "node scripts/check-articles.mjs",
+		"test": "node --test scripts/check-articles.test.mjs",
 		"lint": "biome check .",
 		"lint:fix": "biome check --write .",
 		"format": "biome format --write ."

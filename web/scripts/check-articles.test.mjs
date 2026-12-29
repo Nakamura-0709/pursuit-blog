@@ -3,7 +3,11 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { findImageRefs, findMissingImages } from "./check-article-images.mjs";
+import {
+	checkArticles,
+	findArticleLinks,
+	findImageRefs,
+} from "./check-articles.mjs";
 
 function makeSite(t, articles, images) {
 	const root = fs.mkdtempSync(path.join(os.tmpdir(), "article-images-"));
@@ -45,16 +49,34 @@ test("ファイルのない画像だけを、記事の名前と一緒に返す",
 		},
 		["a.png"],
 	);
-	assert.deepEqual(findMissingImages(root), {
+	assert.deepEqual(checkArticles(root), {
 		articles: 2,
 		missing: [
-			{ article: "content/portfolio/1.md", ref: "/images/none.webp" },
-			{ article: "content/life/2.md", ref: "/images/a.webp" },
+			{ article: "portfolio/1.md", kind: "画像", ref: "/images/none.webp" },
+			{ article: "life/2.md", kind: "画像", ref: "/images/a.webp" },
 		],
 	});
 });
 
 test("大文字と小文字の違いも、ないものとして扱う", (t) => {
 	const root = makeSite(t, { "life/1.md": "![a](/images/A.png)" }, ["a.png"]);
-	assert.equal(findMissingImages(root).missing.length, 1);
+	assert.equal(checkArticles(root).missing.length, 1);
+});
+
+test("記事へのリンクを集め、コードの中と外部のリンクは除く", () => {
+	const links = findArticleLinks(
+		"[a](/portfolio/1#x) **[b](/life/2)** `[c](/life/3)` [d](https://example.com/life/4) [e](/about)",
+	);
+	assert.deepEqual(links, ["/portfolio/1", "/life/2"]);
+});
+
+test("ない記事へのリンクを返す", (t) => {
+	const root = makeSite(
+		t,
+		{ "portfolio/1.md": "[a](/life/2) [b](/life/3)", "life/2.md": "" },
+		[],
+	);
+	assert.deepEqual(checkArticles(root).missing, [
+		{ article: "portfolio/1.md", kind: "記事", ref: "/life/3" },
+	]);
 });
