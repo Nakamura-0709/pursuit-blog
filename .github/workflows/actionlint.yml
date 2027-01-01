@@ -17,7 +17,7 @@ jobs:
 
       # 短縮名で書かない理由: miseのレジストリで派生版への移行が案内されており、
       # 本家を明示するため
-      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           mise_toml: |
             [tools]
